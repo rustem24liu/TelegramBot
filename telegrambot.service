@@ -1,0 +1,15 @@
+[Unit]
+Description=Telegram Learning Bot
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/telegrambot
+EnvironmentFile=/home/ubuntu/telegrambot/.env
+ExecStart=/home/ubuntu/telegrambot/venv/bin/python -m bot.main
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

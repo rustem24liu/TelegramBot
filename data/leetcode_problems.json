@@ -1,0 +1,198 @@
+[
+  {
+    "id": 1,
+    "title": "Two Sum",
+    "difficulty": "Easy",
+    "topic": "Arrays",
+    "description": "Given an array of integers `nums` and an integer `target`, return indices of the two numbers such that they add up to target.\n\nYou may assume that each input would have exactly one solution, and you may not use the same element twice.",
+    "examples": [
+      "Input: nums = [2,7,11,15], target = 9\nOutput: [0,1]\nExplanation: nums[0] + nums[1] = 2 + 7 = 9",
+      "Input: nums = [3,2,4], target = 6\nOutput: [1,2]"
+    ],
+    "hint": "Используй хэш-таблицу (словарь). Для каждого элемента проверяй, есть ли в словаре `target - num`.",
+    "solution_idea": "O(n) решение через HashMap: для каждого числа ищем complement = target - num в словаре. Если есть — вернуть индексы. Если нет — добавить в словарь."
+  },
+  {
+    "id": 2,
+    "title": "Valid Parentheses",
+    "difficulty": "Easy",
+    "topic": "Stack",
+    "description": "Given a string `s` containing just the characters `(`, `)`, `{`, `}`, `[` and `]`, determine if the input string is valid.\n\nAn input string is valid if:\n- Open brackets must be closed by the same type of brackets.\n- Open brackets must be closed in the correct order.",
+    "examples": [
+      "Input: s = \"()\"\nOutput: true",
+      "Input: s = \"()[]{}\"\nOutput: true",
+      "Input: s = \"(]\"\nOutput: false"
+    ],
+    "hint": "Используй стек. При открывающей скобке — push, при закрывающей — pop и проверяй соответствие.",
+    "solution_idea": "Стек: push открывающие скобки, при закрывающей — pop и сравни. В конце стек должен быть пустым."
+  },
+  {
+    "id": 3,
+    "title": "Reverse Linked List",
+    "difficulty": "Easy",
+    "topic": "Linked List",
+    "description": "Given the head of a singly linked list, reverse the list, and return the reversed list.",
+    "examples": [
+      "Input: head = [1,2,3,4,5]\nOutput: [5,4,3,2,1]",
+      "Input: head = [1,2]\nOutput: [2,1]"
+    ],
+    "hint": "Используй три указателя: prev, curr, next. На каждом шаге переворачивай ссылку.",
+    "solution_idea": "Итеративно: prev=None, curr=head. На каждой итерации: next=curr.next, curr.next=prev, prev=curr, curr=next. Вернуть prev."
+  },
+  {
+    "id": 4,
+    "title": "Maximum Subarray",
+    "difficulty": "Easy",
+    "topic": "Dynamic Programming",
+    "description": "Given an integer array `nums`, find the subarray with the largest sum, and return its sum.\n\nThis is the classic Kadane's Algorithm problem.",
+    "examples": [
+      "Input: nums = [-2,1,-3,4,-1,2,1,-5,4]\nOutput: 6\nExplanation: [4,-1,2,1] has the largest sum = 6",
+      "Input: nums = [1]\nOutput: 1"
+    ],
+    "hint": "Алгоритм Кадане: отслеживай текущую сумму и максимальную. Если текущая сумма < 0 — сбрасывай до 0.",
+    "solution_idea": "Kadane's: max_sum = curr_sum = nums[0]. Для каждого nums[i]: curr_sum = max(nums[i], curr_sum + nums[i]), max_sum = max(max_sum, curr_sum)."
+  },
+  {
+    "id": 5,
+    "title": "Binary Search",
+    "difficulty": "Easy",
+    "topic": "Binary Search",
+    "description": "Given an array of integers `nums` sorted in ascending order, and an integer `target`, write a function to search `target` in nums.\n\nIf target exists, return its index. Otherwise, return -1.\n\nYou must write an algorithm with O(log n) runtime complexity.",
+    "examples": [
+      "Input: nums = [-1,0,3,5,9,12], target = 9\nOutput: 4",
+      "Input: nums = [-1,0,3,5,9,12], target = 2\nOutput: -1"
+    ],
+    "hint": "left и right указатели. Вычисляй mid = (left + right) // 2. Сравнивай nums[mid] с target.",
+    "solution_idea": "Классический бинарный поиск: left=0, right=len-1. Пока left<=right: mid=(l+r)//2. Если nums[mid]==target → вернуть mid. Если меньше → left=mid+1. Иначе → right=mid-1."
+  },
+  {
+    "id": 6,
+    "title": "Merge Two Sorted Lists",
+    "difficulty": "Easy",
+    "topic": "Linked List",
+    "description": "You are given the heads of two sorted linked lists `list1` and `list2`.\n\nMerge the two lists into one sorted list. The list should be made by splicing together the nodes of the first two lists.\n\nReturn the head of the merged linked list.",
+    "examples": [
+      "Input: list1 = [1,2,4], list2 = [1,3,4]\nOutput: [1,1,2,3,4,4]",
+      "Input: list1 = [], list2 = [0]\nOutput: [0]"
+    ],
+    "hint": "Используй dummy node. Сравнивай значения голов двух списков и добавляй меньший.",
+    "solution_idea": "Dummy head подход: создай фиктивный узел, итерируйся пока оба списка не пусты, добавляй меньший элемент. Прикрепи остаток."
+  },
+  {
+    "id": 7,
+    "title": "Climbing Stairs",
+    "difficulty": "Easy",
+    "topic": "Dynamic Programming",
+    "description": "You are climbing a staircase. It takes `n` steps to reach the top.\n\nEach time you can either climb 1 or 2 steps. In how many distinct ways can you climb to the top?",
+    "examples": [
+      "Input: n = 2\nOutput: 2\nExplanation: 1+1 или 2",
+      "Input: n = 3\nOutput: 3\nExplanation: 1+1+1, 1+2, 2+1"
+    ],
+    "hint": "Это числа Фибоначчи! dp[i] = dp[i-1] + dp[i-2]",
+    "solution_idea": "DP: dp[1]=1, dp[2]=2. Для i от 3 до n: dp[i] = dp[i-1] + dp[i-2]. Можно оптимизировать до O(1) памяти."
+  },
+  {
+    "id": 8,
+    "title": "Number of Islands",
+    "difficulty": "Medium",
+    "topic": "Graph / BFS/DFS",
+    "description": "Given an m x n 2D binary grid `grid` which represents a map of '1' (land) and '0' (water), return the number of islands.\n\nAn island is surrounded by water and is formed by connecting adjacent lands horizontally or vertically.",
+    "examples": [
+      "Input: grid = [[\"1\",\"1\",\"1\",\"1\",\"0\"],[\"1\",\"1\",\"0\",\"1\",\"0\"],[\"1\",\"1\",\"0\",\"0\",\"0\"],[\"0\",\"0\",\"0\",\"0\",\"0\"]]\nOutput: 1",
+      "Input: grid = [[\"1\",\"1\",\"0\"],[\"0\",\"1\",\"0\"],[\"0\",\"0\",\"1\"]]\nOutput: 3"
+    ],
+    "hint": "DFS/BFS: найди '1', запусти DFS чтобы отметить весь остров как посещённый ('0'), увеличь счётчик.",
+    "solution_idea": "Для каждой клетки '1': запускаем DFS, который меняет '1' на '0' у всех соседей. Каждый вызов DFS = +1 остров."
+  },
+  {
+    "id": 9,
+    "title": "Longest Substring Without Repeating Characters",
+    "difficulty": "Medium",
+    "topic": "Sliding Window",
+    "description": "Given a string `s`, find the length of the longest substring without repeating characters.",
+    "examples": [
+      "Input: s = \"abcabcbb\"\nOutput: 3\nExplanation: \"abc\"",
+      "Input: s = \"bbbbb\"\nOutput: 1",
+      "Input: s = \"pwwkew\"\nOutput: 3\nExplanation: \"wke\""
+    ],
+    "hint": "Sliding window + Set или HashMap для хранения символов в текущем окне.",
+    "solution_idea": "Two-pointer sliding window: left=0, для каждого right символа если char уже в set — сдвигай left пока не уберёшь дублирующий символ. Обновляй max_len."
+  },
+  {
+    "id": 10,
+    "title": "3Sum",
+    "difficulty": "Medium",
+    "topic": "Two Pointers",
+    "description": "Given an integer array nums, return all the triplets [nums[i], nums[j], nums[k]] such that i != j, i != k, j != k, and nums[i] + nums[j] + nums[k] == 0.\n\nThe solution set must not contain duplicate triplets.",
+    "examples": [
+      "Input: nums = [-1,0,1,2,-1,-4]\nOutput: [[-1,-1,2],[-1,0,1]]",
+      "Input: nums = [0,0,0]\nOutput: [[0,0,0]]"
+    ],
+    "hint": "Отсортируй массив. Для каждого i используй two-pointer на остатке. Пропускай дублирующиеся значения.",
+    "solution_idea": "Sort + Two Pointers: для каждого i (nums[i]<=0), left=i+1, right=n-1. Если сумма==0 → добавь. Если меньше → left++. Если больше → right--. Пропускай дубли."
+  },
+  {
+    "id": 11,
+    "title": "Product of Array Except Self",
+    "difficulty": "Medium",
+    "topic": "Arrays",
+    "description": "Given an integer array nums, return an array answer such that answer[i] is equal to the product of all the elements of nums except nums[i].\n\nYou must write an algorithm that runs in O(n) time and without using the division operation.",
+    "examples": [
+      "Input: nums = [1,2,3,4]\nOutput: [24,12,8,6]",
+      "Input: nums = [-1,1,0,-3,3]\nOutput: [0,0,9,0,0]"
+    ],
+    "hint": "Два прохода: left prefix products и right suffix products. Объедини их без деления.",
+    "solution_idea": "Prefix pass: result[i] = произведение всех слева. Suffix pass: умножай result[i] на произведение всех справа. O(n) time, O(1) extra space."
+  },
+  {
+    "id": 12,
+    "title": "Coin Change",
+    "difficulty": "Medium",
+    "topic": "Dynamic Programming",
+    "description": "You are given an integer array `coins` representing coins of different denominations and an integer `amount` representing a total amount of money.\n\nReturn the fewest number of coins that you need to make up that amount. If that amount of money cannot be made up by any combination of the coins, return -1.",
+    "examples": [
+      "Input: coins = [1,5,11], amount = 11\nOutput: 1",
+      "Input: coins = [2], amount = 3\nOutput: -1"
+    ],
+    "hint": "Bottom-up DP: dp[i] = минимальное количество монет для суммы i.",
+    "solution_idea": "dp[0]=0, dp[1..amount]=inf. Для каждой суммы i и каждой монеты c: dp[i] = min(dp[i], dp[i-c]+1). Вернуть dp[amount] или -1."
+  },
+  {
+    "id": 13,
+    "title": "Word Search",
+    "difficulty": "Medium",
+    "topic": "Backtracking",
+    "description": "Given an m x n grid of characters board and a string word, return true if word exists in the grid.\n\nThe word can be constructed from letters of sequentially adjacent cells, where adjacent cells are horizontally or vertically neighboring. The same letter cell may not be used more than once.",
+    "examples": [
+      "Input: board = [[\"A\",\"B\",\"C\",\"E\"],[\"S\",\"F\",\"C\",\"S\"],[\"A\",\"D\",\"E\",\"E\"]], word = \"ABCCED\"\nOutput: true",
+      "Input: board = [[\"A\",\"B\",\"C\",\"E\"],[\"S\",\"F\",\"C\",\"S\"],[\"A\",\"D\",\"E\",\"E\"]], word = \"ABCB\"\nOutput: false"
+    ],
+    "hint": "DFS + backtracking. Помечай посещённые клетки временно, потом восстанавливай.",
+    "solution_idea": "Для каждой ячейки запускай DFS(r,c,idx). Если board[r][c]==word[idx]: помечай как '#', рекурсивно ищи idx+1 в 4 соседях, восстанавливай символ."
+  },
+  {
+    "id": 14,
+    "title": "Trapping Rain Water",
+    "difficulty": "Hard",
+    "topic": "Two Pointers",
+    "description": "Given n non-negative integers representing an elevation map where the width of each bar is 1, compute how much water it can trap after raining.",
+    "examples": [
+      "Input: height = [0,1,0,2,1,0,1,3,2,1,2,1]\nOutput: 6",
+      "Input: height = [4,2,0,3,2,5]\nOutput: 9"
+    ],
+    "hint": "Two pointers: left и right. Храни max_left и max_right. Вода над позицией = min(max_left, max_right) - height[i].",
+    "solution_idea": "Two Pointers: left=0, right=n-1, max_l=max_r=0. Если height[l]<height[r]: обновляй max_l, добавляй max_l-h[l], l++. Иначе: то же для правой стороны."
+  },
+  {
+    "id": 15,
+    "title": "LRU Cache",
+    "difficulty": "Hard",
+    "topic": "Design / HashMap",
+    "description": "Design a data structure that follows the constraints of a Least Recently Used (LRU) cache.\n\nImplement the LRUCache class:\n- LRUCache(int capacity) — Initialize with positive size capacity\n- int get(int key) — Return value if key exists, else -1\n- void put(int key, int value) — Update or insert. If capacity reached, evict LRU key.",
+    "examples": [
+      "Input: [\"LRUCache\",\"put\",\"put\",\"get\",\"put\",\"get\",\"put\",\"get\",\"get\",\"get\"]\n[[2],[1,1],[2,2],[1],[3,3],[2],[4,4],[1],[3],[4]]\nOutput: [null,null,null,1,null,-1,null,-1,3,4]"
+    ],
+    "hint": "Используй OrderedDict в Python или комбинацию HashMap + Doubly Linked List.",
+    "solution_idea": "Python: from collections import OrderedDict. get: если ключ есть — move_to_end(), вернуть значение. put: если ключ есть — move_to_end(). Добавь элемент. Если len > capacity — popitem(last=False)."
+  }
+]
