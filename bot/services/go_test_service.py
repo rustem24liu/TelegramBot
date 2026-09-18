@@ -4,8 +4,11 @@ import random
 import re
 from pathlib import Path
 from typing import Optional
+from bot.storage.database import get_content_sent_map, record_content_sent
 
 DATA_PATH = Path("data/go_questions.json")
+
+SESSION_HEADER = "🧪 ━━━━━━━━━━━━━━\n🐹 <b>Go тест дня</b>"
 
 _questions: list[dict] = []
 
@@ -21,25 +24,39 @@ def _load_questions() -> list[dict]:
     return _questions
 
 
-def get_daily_questions(count: int = 3) -> list[dict]:
+async def get_daily_questions(user_id: int, count: int = 3) -> tuple[list[dict], bool]:
+    """Returns (questions, is_review). is_review=True means the user has seen
+    every question at least once and we're recycling the least-recently-sent ones."""
     questions = _load_questions()
-    topics = list({q["topic"] for q in questions})
+    sent_map = await get_content_sent_map(user_id, "go_question")
 
+    unseen = [q for q in questions if q["id"] not in sent_map]
+    pool = unseen if unseen else questions
+
+    topics = list({q["topic"] for q in pool})
     selected = []
-    used_topics = set()
 
     for topic in random.sample(topics, min(count, len(topics))):
-        topic_qs = [q for q in questions if q["topic"] == topic]
+        topic_qs = [q for q in pool if q["topic"] == topic]
         selected.append(random.choice(topic_qs))
-        used_topics.add(topic)
 
     while len(selected) < count:
-        remaining = [q for q in questions if q not in selected]
+        remaining = [q for q in pool if q not in selected]
+        if not remaining:
+            remaining = [q for q in questions if q not in selected]
         if not remaining:
             break
-        selected.append(random.choice(remaining))
+        # prefer the least-recently-sent question when padding out the set
+        remaining.sort(key=lambda q: sent_map.get(q["id"], ""))
+        selected.append(remaining[0])
 
-    return selected[:count]
+    selected = selected[:count]
+    is_review = any(q["id"] in sent_map for q in selected)
+
+    for q in selected:
+        await record_content_sent(user_id, "go_question", q["id"])
+
+    return selected, is_review
 
 
 def start_session(user_id: int, questions: list[dict]) -> None:
@@ -88,6 +105,23 @@ def answer_question(user_id: int, answer_index: int) -> dict:
     }
 
 
+def add_question(topic: str, question: str, options: list[str], correct: int, explanation: str) -> dict:
+    questions = _load_questions()
+    new_id = max((q["id"] for q in questions), default=0) + 1
+    item = {
+        "id": new_id,
+        "topic": topic,
+        "question": question,
+        "options": options,
+        "correct": correct,
+        "explanation": explanation,
+    }
+    questions.append(item)
+    with open(DATA_PATH, "w", encoding="utf-8") as f:
+        json.dump(questions, f, ensure_ascii=False, indent=2)
+    return item
+
+
 def _to_html(text: str) -> str:
     """Convert backtick code notation to HTML, escape everything else."""
     # Handle triple-backtick code blocks
@@ -109,7 +143,7 @@ def _to_html(text: str) -> str:
     return "".join(result)
 
 
-def format_question_message(question: dict, num: int, total: int) -> str:
+def format_question_message(question: dict, num: int, total: int, is_review: bool = False) -> str:
     topic_emoji = {
         "syntax": "📝",
         "data_types": "🔢",
@@ -121,8 +155,10 @@ def format_question_message(question: dict, num: int, total: int) -> str:
         "best_practices": "⭐",
     }.get(question["topic"], "🐹")
 
-    lines = [
-        f"🧪 <b>Go тест — Вопрос {num}/{total}</b>\n",
+    lines = [f"🧪 <b>Go тест — Вопрос {num}/{total}</b>\n"]
+    if is_review and num == 1:
+        lines.append("🔁 <i>Ты ответил на все вопросы! Повторяем то, что было давнее всего:</i>\n")
+    lines += [
         f"{topic_emoji} Тема: <code>{html_lib.escape(question['topic'])}</code>\n",
         _to_html(question["question"]),
     ]

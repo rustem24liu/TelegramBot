@@ -2,6 +2,8 @@ from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import ContextTypes
 from telegram.constants import ParseMode
 from bot.services.leetcode_service import (
+    SESSION_HEADER,
+    XP_BY_DIFFICULTY,
     get_daily_problem,
     format_problem_message,
     format_hint_message,
@@ -25,12 +27,14 @@ async def send_leetcode_task(
 
     reply_fn = update.callback_query.message.reply_text if from_callback else update.message.reply_text
 
-    problem = await get_daily_problem(user.id)
+    problem, is_review = await get_daily_problem(user.id)
     if not problem:
         await reply_fn("😔 Задачи закончились! Скоро добавим новые.")
         return
 
-    message = format_problem_message(problem)
+    await reply_fn(SESSION_HEADER, parse_mode=ParseMode.MARKDOWN)
+
+    message = format_problem_message(problem, is_review=is_review)
     keyboard = InlineKeyboardMarkup([
         [
             InlineKeyboardButton("✅ Решил!", callback_data=f"lc_solved:{problem['id']}"),
@@ -62,12 +66,17 @@ async def leetcode_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) 
     problem = next((p for p in problems if p["id"] == problem_id), None)
 
     if action == "lc_solved":
-        await mark_leetcode_solved(user_id, problem_id)
-        streak = await update_streak(user_id)
-
-        xp_map = {"Easy": 10, "Medium": 20, "Hard": 35}
         diff = problem["difficulty"] if problem else "Easy"
-        xp = xp_map.get(diff, 10)
+        xp = XP_BY_DIFFICULTY.get(diff, 10)
+
+        await mark_leetcode_solved(
+            user_id,
+            problem_id,
+            problem_title=problem["title"] if problem else "",
+            difficulty=diff,
+            xp_gain=xp,
+        )
+        streak = await update_streak(user_id)
 
         await query.edit_message_reply_markup(reply_markup=None)
         await query.message.reply_text(

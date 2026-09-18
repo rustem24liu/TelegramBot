@@ -6,9 +6,9 @@ from telegram.constants import ParseMode
 
 from bot.config import settings
 from bot.storage.database import get_all_active_users
-from bot.services.news_service import get_morning_news, format_news_message
-from bot.services.leetcode_service import get_daily_problem, format_problem_message
-from bot.services.go_test_service import get_daily_questions, start_session, format_question_message
+from bot.services.news_service import get_morning_news, send_news_to_chat
+from bot.services.leetcode_service import SESSION_HEADER as LEETCODE_HEADER, get_daily_problem, format_problem_message
+from bot.services.go_test_service import SESSION_HEADER as GO_TEST_HEADER, get_daily_questions, start_session, format_question_message
 from bot.storage.database import mark_daily_session, update_streak
 
 logger = logging.getLogger(__name__)
@@ -20,16 +20,10 @@ async def send_morning_news(bot: Bot) -> None:
         return
 
     news = await get_morning_news()
-    message = format_news_message(news)
 
     for user_id in user_ids:
         try:
-            await bot.send_message(
-                chat_id=user_id,
-                text=message,
-                parse_mode=ParseMode.MARKDOWN,
-                disable_web_page_preview=True,
-            )
+            await send_news_to_chat(bot, user_id, news)
             await mark_daily_session(user_id, "did_news")
         except Exception as e:
             logger.warning(f"Failed to send news to {user_id}: {e}")
@@ -41,11 +35,13 @@ async def send_daily_leetcode(bot: Bot) -> None:
     user_ids = await get_all_active_users()
     for user_id in user_ids:
         try:
-            problem = await get_daily_problem(user_id)
+            problem, is_review = await get_daily_problem(user_id)
             if not problem:
                 continue
 
-            message = format_problem_message(problem)
+            await bot.send_message(chat_id=user_id, text=LEETCODE_HEADER, parse_mode=ParseMode.MARKDOWN)
+
+            message = format_problem_message(problem, is_review=is_review)
             keyboard = InlineKeyboardMarkup([
                 [
                     InlineKeyboardButton("✅ Решил!", callback_data=f"lc_solved:{problem['id']}"),
@@ -72,11 +68,13 @@ async def send_daily_go_test(bot: Bot) -> None:
     user_ids = await get_all_active_users()
     for user_id in user_ids:
         try:
-            questions = get_daily_questions(count=3)
+            await bot.send_message(chat_id=user_id, text=GO_TEST_HEADER, parse_mode=ParseMode.HTML)
+
+            questions, is_review = await get_daily_questions(user_id, count=3)
             start_session(user_id, questions)
 
             first_q = questions[0]
-            message = format_question_message(first_q, 1, len(questions))
+            message = format_question_message(first_q, 1, len(questions), is_review=is_review)
 
             from telegram import InlineKeyboardButton, InlineKeyboardMarkup
             keyboard = InlineKeyboardMarkup([
@@ -87,7 +85,7 @@ async def send_daily_go_test(bot: Bot) -> None:
             await bot.send_message(
                 chat_id=user_id,
                 text=message,
-                parse_mode=ParseMode.MARKDOWN,
+                parse_mode=ParseMode.HTML,
                 reply_markup=keyboard,
             )
             await mark_daily_session(user_id, "did_go_test")

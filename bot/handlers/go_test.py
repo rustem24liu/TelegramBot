@@ -2,6 +2,7 @@ from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import ContextTypes
 from telegram.constants import ParseMode
 from bot.services.go_test_service import (
+    SESSION_HEADER,
     get_daily_questions,
     start_session,
     get_session,
@@ -25,11 +26,13 @@ async def start_go_test(
 
     reply_fn = update.callback_query.message.reply_text if from_callback else update.message.reply_text
 
-    questions = get_daily_questions(count=3)
+    await reply_fn(SESSION_HEADER, parse_mode=ParseMode.HTML)
+
+    questions, is_review = await get_daily_questions(user.id, count=3)
     start_session(user.id, questions)
 
     first_q = questions[0]
-    message = format_question_message(first_q, 1, len(questions))
+    message = format_question_message(first_q, 1, len(questions), is_review=is_review)
 
     keyboard = InlineKeyboardMarkup([
         [InlineKeyboardButton(f"{['A','B','C','D'][i]}) {opt}", callback_data=f"go_answer:{i}")]

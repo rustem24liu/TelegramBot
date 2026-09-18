@@ -2,7 +2,7 @@ import aiosqlite
 from datetime import datetime, date
 from typing import Optional
 from bot.config import settings
-from bot.storage.models import User, LeetCodeProgress, GoTestResult, UserStats
+from bot.storage.models import User, GoTestResult, UserStats
 
 DB_PATH = settings.DB_PATH
 
@@ -63,6 +63,15 @@ CREATE TABLE IF NOT EXISTS daily_sessions (
     UNIQUE(user_id, session_date),
     FOREIGN KEY (user_id) REFERENCES users(user_id)
 );
+
+CREATE TABLE IF NOT EXISTS content_history (
+    user_id       INTEGER,
+    content_type  TEXT,
+    content_id    INTEGER,
+    last_sent_at  TEXT,
+    PRIMARY KEY (user_id, content_type, content_id),
+    FOREIGN KEY (user_id) REFERENCES users(user_id)
+);
 """
 
 
@@ -119,41 +128,31 @@ async def update_user_setting(user_id: int, field: str, value: str) -> None:
         await db.commit()
 
 
-async def save_leetcode_progress(progress: LeetCodeProgress) -> None:
+async def mark_leetcode_solved(
+    user_id: int,
+    problem_id: int,
+    problem_title: str = "",
+    difficulty: str = "",
+    xp_gain: int = 10,
+    time_spent: Optional[int] = None,
+) -> None:
     async with aiosqlite.connect(DB_PATH) as db:
-        await db.execute(
-            """INSERT INTO leetcode_progress
-               (user_id, problem_id, problem_title, difficulty, solved, time_spent_min, solved_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?)""",
-            (
-                progress.user_id,
-                progress.problem_id,
-                progress.problem_title,
-                progress.difficulty,
-                int(progress.solved),
-                progress.time_spent_min,
-                progress.solved_at.isoformat() if progress.solved_at else None,
-            ),
-        )
-        if progress.solved:
-            await db.execute(
-                "UPDATE user_stats SET total_leetcode_solved = total_leetcode_solved + 1, xp = xp + 10 WHERE user_id = ?",
-                (progress.user_id,),
-            )
-        await db.commit()
-
-
-async def mark_leetcode_solved(user_id: int, problem_id: int, time_spent: Optional[int] = None) -> None:
-    async with aiosqlite.connect(DB_PATH) as db:
-        await db.execute(
+        cursor = await db.execute(
             """UPDATE leetcode_progress
                SET solved = 1, time_spent_min = ?, solved_at = datetime('now')
                WHERE user_id = ? AND problem_id = ? AND solved = 0""",
             (time_spent, user_id, problem_id),
         )
+        if cursor.rowcount == 0:
+            await db.execute(
+                """INSERT INTO leetcode_progress
+                   (user_id, problem_id, problem_title, difficulty, solved, time_spent_min, solved_at)
+                   VALUES (?, ?, ?, ?, 1, ?, datetime('now'))""",
+                (user_id, problem_id, problem_title, difficulty, time_spent),
+            )
         await db.execute(
-            "UPDATE user_stats SET total_leetcode_solved = total_leetcode_solved + 1, xp = xp + 10 WHERE user_id = ?",
-            (user_id,),
+            "UPDATE user_stats SET total_leetcode_solved = total_leetcode_solved + 1, xp = xp + ? WHERE user_id = ?",
+            (xp_gain, user_id),
         )
         await db.commit()
 
@@ -235,6 +234,28 @@ async def get_solved_problem_ids(user_id: int) -> list[int]:
         ) as cur:
             rows = await cur.fetchall()
             return [r[0] for r in rows]
+
+
+async def record_content_sent(user_id: int, content_type: str, content_id: int) -> None:
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            """INSERT INTO content_history (user_id, content_type, content_id, last_sent_at)
+               VALUES (?, ?, ?, datetime('now'))
+               ON CONFLICT(user_id, content_type, content_id)
+               DO UPDATE SET last_sent_at = datetime('now')""",
+            (user_id, content_type, content_id),
+        )
+        await db.commit()
+
+
+async def get_content_sent_map(user_id: int, content_type: str) -> dict[int, str]:
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(
+            "SELECT content_id, last_sent_at FROM content_history WHERE user_id = ? AND content_type = ?",
+            (user_id, content_type),
+        ) as cur:
+            rows = await cur.fetchall()
+            return {r[0]: r[1] for r in rows}
 
 
 async def mark_daily_session(user_id: int, field: str) -> None:
